@@ -1,16 +1,16 @@
 {
   "name": "dsh-quick-screenshot",
-  "version": "1.0.0",
-  "description": "One-click DSH screenshot: capture the DeepSeek Harness window (or the whole screen) from the Host and drop the PNG straight into the composer draft",
+  "version": "2.1.0",
+  "description": "DSH screenshot suite: region capture with window snapping, straight into the composer; annotation editor reached from the image preview; copy/save/pin/OCR; region recording to MP4 or GIF; a settings-section page; rebindable shortcuts and an optional global hotkey",
   "license": "MIT",
-  "author": "JackEngineer",
+  "author": "fyb0603-bit",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JackEngineer/dsh-quick-screenshot.git"
+    "url": "git+https://github.com/fyb0603-bit/dsh-quick-screenshot.git"
   },
-  "homepage": "https://github.com/JackEngineer/dsh-quick-screenshot#readme",
+  "homepage": "https://github.com/fyb0603-bit/dsh-quick-screenshot#readme",
   "bugs": {
-    "url": "https://github.com/JackEngineer/dsh-quick-screenshot/issues"
+    "url": "https://github.com/fyb0603-bit/dsh-quick-screenshot/issues"
   },
   "icon": "icon.svg",
   "type": "module",
@@ -32,7 +32,8 @@
     "screenshots.json",
     "README.md",
     "README.zh.md",
-    "PUBLISHING.md"
+    "PUBLISHING.md",
+    "scripts"
   ],
   "scripts": {
     "test": "node scripts/selftest.mjs && node scripts/client-smoke.mjs",
@@ -44,7 +45,11 @@
     "dsh-plugin",
     "screenshot",
     "capture",
-    "composer"
+    "composer",
+    "annotation",
+    "recording",
+    "ocr",
+    "pin"
   ],
   "dsh": {
     "bundle": {
@@ -55,8 +60,15 @@
       "inject": [
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-conversation",
-        "@deepseek-ai/dsh-client-ui-attachment"
+        "@deepseek-ai/dsh-client-ui-attachment",
+        "@deepseek-ai/dsh-client-shortcuts"
       ]
     }
-  }
+  },
+  "contributors": [
+    {
+      "name": "JackEngineer",
+      "url": "https://github.com/JackEngineer"
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Quick Screenshot",
-    "description": "One-click screenshot button that floats over every DSH page (with a second one in the composer tool row): it captures the DeepSeek Harness window and puts the PNG into the composer draft, or on the clipboard when no composer is mounted."
+    "description": "One-click screenshot button that floats over every DSH page (with a second one in the composer tool row): it captures the DSH window, a chosen application window, the whole desktop, or a selected region; DSH minimizes itself during the shot, and the PNG goes into the composer draft, or on the clipboard when no composer is mounted."
   }
 }

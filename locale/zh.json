@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "快速截图",
-    "description": "悬浮在任意 DSH 页面上的一键截图按钮（输入框工具行里另有一个）：截取 DeepSeek Harness 窗口，把 PNG 放进输入框草稿；没有输入框时放进剪贴板。"
+    "description": "悬浮在任意 DSH 页面上的一键截图按钮（输入框工具行里另有一个）：可截 DeepSeek Harness 窗口、指定应用窗口、整个桌面或框选区域；截图时自动最小化 DSH，PNG 放进输入框草稿，没有输入框时放进剪贴板。"
   }
 }

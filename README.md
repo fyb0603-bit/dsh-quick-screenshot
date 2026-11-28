@@ -87,6 +87,9 @@ The stroke colour is fixed red `#FF3B30` and the width is fixed 4px — there is
 swatch row and no width picker. `Ctrl+Z` / `Ctrl+Shift+Z` (or `Ctrl+Y`) undo and
 redo, `Ctrl+C` copies the composite.
 
+Clicking the tool that is already active turns drawing off and goes back to *Select*;
+the same button re-arms it, so there is no need to reach for another control.
+
 Every button sits in **one bottom bar**: `Arrow` / `Pen` / `Undo` / `Redo` on the
 left, `Cancel` / `Copy` / `Done` on the right. The top bar keeps only the title
 and the pixel size.

@@ -2,6 +2,8 @@
 
 English | [中文](README.zh.md)
 
+仓库：https://github.com/fyb0603-bit/dsh-quick-screenshot · 许可：MIT
+
 One-click screenshots of the DeepSeek Harness window, a chosen application
 window, the whole desktop, or a selected region — placed straight into the
 composer draft. DSH minimizes itself while another window or the desktop is
@@ -325,6 +327,4 @@ desktop `Shift+Alt+A` and web `Ctrl+Shift+S` defaults, and checks that every
 
 ## Attribution
 
-This package is derived from [JackEngineer/dsh-quick-screenshot](https://github.com/JackEngineer/dsh-quick-screenshot)
-(v1.0.0, MIT). The upstream copyright notice is retained in [LICENSE](LICENSE);
-version 2.x additions and modifications are by [fyb0603-bit](https://github.com/fyb0603-bit).
+This package is derived from [JackEngineer/dsh-quick-screenshot](https://github.com/JackEngineer/dsh-quick-screenshot) (v1.0.0, MIT). The upstream copyright notice is retained in [LICENSE](LICENSE); version 2.x additions and modifications are by [fyb0603-bit](https://github.com/fyb0603-bit).

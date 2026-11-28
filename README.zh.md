@@ -2,6 +2,8 @@
 
 [English](README.md) | 中文
 
+仓库：https://github.com/fyb0603-bit/dsh-quick-screenshot · 许可：MIT
+
 一键截取 DeepSeek Harness 窗口、指定应用窗口、整个桌面或框选区域，并直接放进输入框草稿。截取其他窗口/桌面时会先最小化 DSH 界面，避免 DSH 挡住目标。
 
 它是一个自包含的 DSH bundle：Host 半边用平台自带的工具截取 DSH 窗口（或指定窗口、整个桌面），通过一条带鉴权的 Fetch 路由把 PNG 交给页面；Client 半边是手写的 `./client` bundle。

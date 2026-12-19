@@ -97,17 +97,6 @@ and the pixel size.
 `Done` (`Enter`) puts the composite into the composer draft, or onto the
 clipboard when no composer is mounted.
 
-## Recording
-
-`●` next to the camera (or the `screenshot.record` command) opens a region picker.
-The chosen rectangle is recorded by `ffmpeg` through `gdigrab` into a fragmented
-mp4, then remuxed on stop (`-c copy -movflags +faststart`) into a normal mp4;
-choosing `gif` encodes at 10fps with `-loop 0`. A floating control shows `mm:ss`,
-stopping copies the path, and `Esc` cancels and removes the partial file.
-
-Rectangles are sent in virtual-screen coordinates, so negative multi-monitor
-offsets work. Frames default to 10fps, and `durationMs > 0` stops on its own.
-
 ## Pin
 
 Pin turns the composite into an always-on-top WinForms window in its own PowerShell
@@ -130,22 +119,32 @@ Open the DSH settings dialog and pick *Screenshot settings* in the left rail
 (slot `settings.section`, id `screenshot`, order 40). The form reads
 `GET /api/quick-screenshot?settings=1` and saves through
 `POST {action:"settings"}` into `~/.dsh/plugins/dsh-quick-screenshot/settings.json`
-(temp file plus rename, unknown keys dropped); the button briefly reads *Settings
-saved* and the page stays open. Adjustable: default mode, delay (0-10000ms),
-image format, recording format, save directory, file-name pattern, hide DSH,
-copy after save, window snapping, and the global hotkey switch plus chord. The
-annotation colour and stroke are fixed (red `#FF3B30`, 4px). The toolbar has no
-`⚙` any more.
+(temp file plus rename, unknown keys dropped); the status line briefly reads *Settings
+saved* and the page stays open. Adjustable: default mode, delay (0-10000ms), image
+format, save directory, file-name pattern, hide DSH, copy after save, window
+snapping, and the global hotkey switch plus chord. The annotation colour and
+stroke are fixed (red `#FF3B30`, 4px). The toolbar has no `⚙` any more.
+
+The page reuses the native settings geometry and palette instead of inventing its
+own skin: page title 18/28, group title 13/22, cards with a `0.5px` stroke,
+`--dsw-radius-xl` (20px) and `--dsw-alias-settings-card-fill`, rows at
+`padding:16px 0` with a `0.5px` divider, the 36x20 `aria-checked` switch (same
+size and tokens as the native `Switch`), a 36px platform-surface select pill, a
+32px `bg-layer-1` input whose focus border turns business blue, and a primary
+button filled with `--dsw-alias-button-primary-fill` over
+`--dsw-alias-label-primary-foreground` (the dark theme flips the brand colour to
+near-white and the foreground to near-black, so the label never washes out),
+with a native outline secondary button (transparent border plus a 0.5px inset
+stroke). Both themes switch through the tokens under `body[data-ds-dark-theme]`.
 
 ## Shortcuts
 
-The client registers three commands through `ctx.shortcuts`, so they are
+The client registers two commands through `ctx.shortcuts`, so they are
 rebindable in Settings -> Shortcuts:
 
 | Command | Desktop default | Web default |
 | --- | --- | --- |
 | `screenshot.capture` | `Shift+Alt+A` | `Ctrl+Shift+S` |
-| `screenshot.record` | unbound | unbound |
 | `screenshot.pinLast` | unbound | unbound |
 
 The in-app chord is dispatched by DSH itself. The optional system-wide hotkey
@@ -233,8 +232,6 @@ A `POST /api/quick-screenshot` carrying `action` dispatches instead of capturing
 | `unpin` | `pinId` (`0` closes all) | `{ok,closed}` |
 | `save` | `path`, optional `saveDir`/`fileName` | `{ok,path,bytes}`, `code:"CANCELLED"` when dismissed |
 | `copy` | `path` | `{ok,path}` |
-| `record` | `x`, `y`, `width`, `height`, `fps`, `format`, `durationMs` | `{ok,jobId,path,pid}` |
-| `recordStop` / `recordCancel` | `jobId` | `{ok,path,bytes,format,durationMs}` |
 | `settings` | none (read) or `settings` (write) | `{ok,settings}` |
 | `hotkey` | `enabled` | `{ok,pid}` |
 | `hotkeyFired` | — | `{ok,seq}` |
@@ -298,20 +295,21 @@ node scripts/client-smoke.mjs    # the Client bundle, control and attach flow
 `scripts/selftest.mjs` drives the route with Fetch `Request`/`Response` objects and
 spawns no PowerShell: capabilities, settings read, an unknown action answering
 `BAD_ACTION`, hotkey event sequencing, a valid PNG data-URL upload landing on disk,
-a non-PNG upload refused, and an out-of-range recording rectangle refused.
+and a non-PNG upload refused.
 
 `.github/workflows/test.yml` runs both suites on every push and pull request with
 that flag set, so the repository keeps a green check on a machine that has no
 desktop.
 
 `scripts/client-smoke.mjs` evaluates the bundle against a stub module loader and a
-minimal React stub: it asserts all 31 exports, that `inject` carries `shortcuts`,
+minimal React stub: it asserts all 28 exports, that `inject` carries `shortcuts`,
 and that both locales are present; `apply` without a shortcuts service registers
 all three seats (`shell.overlay`, `conversation.input.left`, `settings.section`),
-installs the keydown fallback and starts the lightbox observer, while `apply` with one registers
-`screenshot.capture`, `screenshot.record` and `screenshot.pinLast`, asserts the
-desktop `Shift+Alt+A` and web `Ctrl+Shift+S` defaults, and checks that every
-`resolve({modal:null})` returns a runnable handler and `modals: ["other"]` lets it fire while a dialog that claims no shortcut scope is open.
+installs the keydown fallback and starts the lightbox observer, while `apply` with
+one registers `screenshot.capture` and `screenshot.pinLast`, asserts the desktop
+`Shift+Alt+A` and web `Ctrl+Shift+S` defaults, and checks that every
+`resolve({modal:null})` returns a runnable handler and `modals: ["other"]` lets it
+fire while a dialog that claims no shortcut scope is open.
 
 ## Known limitations
 

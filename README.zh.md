@@ -63,12 +63,6 @@ Shift+点击后，整屏截图会先显示框选遮罩：拖动选择区域，`E
 
 「完成」（`Enter`）把合成图放进 composer 草稿（没有 composer 则进剪贴板）。
 
-## 录屏
-
-点相机旁的 `●`（或快捷键命令 `screenshot.record`）进入录屏框选，拖出矩形后开始录制：`ffmpeg` 用 `gdigrab` 抓该矩形，fragment 化 mp4 边录边落盘，停止时 remux 成标准 mp4（`-c copy -movflags +faststart`）；选 `gif` 时按 10fps 缩放编码并 `-loop 0`。浮动计时条显示 `mm:ss`，停止后路径进剪贴板，`Esc` 走取消分支并删除半成品。
-
-录制矩形按虚拟屏坐标发送，多显示器负坐标也正确；帧率默认 10，`durationMs > 0` 时自动到时停止。
-
 ## 钉图
 
 「钉图」把当前合成图贴成**置顶窗口**（WinForms，独立 PowerShell 进程）：可拖动、滚轮缩放在 0.2–8× 之间、双击复制并关闭、右键菜单调透明度与关闭。窗口标题为 `DSH-PIN-<pid>`，宿主用这个前缀做枚举，`unpin` 传具体 id 关一个、传 `0` 关全部。快捷键命令 `screenshot.pinLast` 直接钉最近一张。
@@ -79,20 +73,21 @@ Shift+点击后，整屏截图会先显示框选遮罩：拖动选择区域，`E
 
 ## 设置页
 
-在 DSH 设置对话框的左侧导航里点「截图设置」（slot `settings.section`，id `screenshot`，order 40）。表单读 `GET /api/quick-screenshot?settings=1`，保存走 `POST {action:"settings"}`，落盘在 `~/.dsh/plugins/dsh-quick-screenshot/settings.json`（临时文件 + rename，未知键丢弃）；保存后按钮短暂显示「设置已保存」，页面不关闭。可调：默认模式、保存格式、录屏格式、保存目录、文件名模板、延时（0–10000ms）、全局快捷键、隐藏 DSH、保存后复制、窗口吸附、全局热键开关。标注颜色与线宽固定（红 `#FF3B30`、4px）。工具栏上不再有 `⚙`。
+在 DSH 设置对话框的左侧导航里点「截图设置」（slot `settings.section`，id `screenshot`，order 40）。表单读 `GET /api/quick-screenshot?settings=1`，保存走 `POST {action:"settings"}`，落盘在 `~/.dsh/plugins/dsh-quick-screenshot/settings.json`（临时文件 + rename，未知键丢弃）；保存后状态行短暂显示「设置已保存」，页面不关闭。可调：默认模式、保存格式、保存目录、文件名模板、延时（0–10000ms）、全局快捷键、隐藏 DSH、保存后复制、窗口吸附、全局热键开关。标注颜色与线宽固定（红 `#FF3B30`、4px）。工具栏上不再有 `⚙`。
+
+这一页直接复用 DSH 原生设置页的几何与配色，不另立一套皮肤：页标题 18/28、分组标题 13/22、卡片 `0.5px` 描边 + `--dsw-radius-xl`(20px) + `--dsw-alias-settings-card-fill`、行 `padding:16px 0` + `0.5px` 分隔线、开关 36×20（`aria-checked` 驱动，与原生 `Switch` 同尺寸同 token）、下拉 36px 平台色胶囊、输入框 32px `bg-layer-1` + `focus` 转业务蓝、主按钮取 `--dsw-alias-button-primary-fill` 配 `--dsw-alias-label-primary-foreground`（深色下品牌色翻转成近白，前景同时转近黑，不会出现白字白底）、次按钮走原生 outline（透明边框 + inset 0.5px 描边）。深浅主题都由 `body[data-ds-dark-theme]` 下的 token 自动切换。
 
 ## 快捷键
 
-客户端通过 `ctx.shortcuts` 注册三条命令，用户可在设置「快捷键」页改键：
+客户端通过 `ctx.shortcuts` 注册两条命令，用户可在设置「快捷键」页改键：
 
 | 命令 | 默认键（desktop） | 默认键（web） |
 | --- | --- | --- |
 | `screenshot.capture` | `Shift+Alt+A` | `Ctrl+Shift+S` |
+| `screenshot.pinLast` | 未绑定 | 未绑定 |
 
 应用内热键由 DSH 自己派发；设置面板里的「全局快捷键」（默认 `Shift+Alt+S`）是另一套机制，
 两者可以不同。
-| `screenshot.record` | 未绑定 | 未绑定 |
-| `screenshot.pinLast` | 未绑定 | 未绑定 |
 
 `ctx.shortcuts` 不可用时退回页面内 `keydown` 监听。
 
@@ -144,8 +139,6 @@ Electron 主进程没有向渲染端暴露 `globalShortcut`，所以「DSH 不�
 | `unpin` | `pinId`（`0` 表示全部） | `{ok,closed}` |
 | `save` | `path`、可选 `saveDir`/`fileName` | `{ok,path,bytes}`，取消时 `code:"CANCELLED"` |
 | `copy` | `path` | `{ok,path}` |
-| `record` | `x`、`y`、`width`、`height`、`fps`、`format`、`durationMs` | `{ok,jobId,path,pid}` |
-| `recordStop` / `recordCancel` | `jobId` | `{ok,path,bytes,format,durationMs}` |
 | `settings` | 无（读）或 `settings`（写） | `{ok,settings}` |
 | `hotkey` | `enabled` | `{ok,pid}` |
 | `hotkeyFired` | — | `{ok,seq}` |
@@ -189,11 +182,11 @@ node scripts/selftest.mjs        # 宿主路由与真实截图
 node scripts/client-smoke.mjs    # 客户端 bundle、控件与附件流
 ```
 
-`scripts/selftest.mjs` 用 Fetch `Request`/`Response` 驱动路由，不启动 PowerShell：capabilities、settings 读取、未知 action 返回 `BAD_ACTION`、热键事件序号自增、合法 PNG data URL 的上传落盘、非 PNG 被拒、越界录制矩形被拒。
+`scripts/selftest.mjs` 用 Fetch `Request`/`Response` 驱动路由，不启动 PowerShell：capabilities、settings 读取、未知 action 返回 `BAD_ACTION`、热键事件序号自增、合法 PNG data URL 的上传落盘、非 PNG 被拒。
 
 `.github/workflows/test.yml` 在每次 push 与 PR 上带该标志跑两套测试，因此没有桌面的机器上仓库也能保持绿色。
 
-`scripts/client-smoke.mjs` 用桩模块加载器与最小 React 桩来评估 bundle：断言 31 个导出齐全、`inject` 含 `shortcuts`、中英文案都在；`apply` 在**没有** shortcuts 服务时注册三个 slot（`shell.overlay`、`conversation.input.left`、`settings.section`）并挂上 keydown 兜底与 lightbox 观察器；**有** shortcuts 服务时注册出 `screenshot.capture` / `screenshot.record` / `screenshot.pinLast` 三条命令，并断言默认键为 desktop `Shift+Alt+A`、web `Ctrl+Shift+S`，每条 `resolve({modal:null})` 都返回可执行 handler，且 `modals: ["other"]` 让它在「没有声明快捷键作用域的普通弹窗」打开时也能触发。
+`scripts/client-smoke.mjs` 用桩模块加载器与最小 React 桩来评估 bundle：断言 28 个导出齐全、`inject` 含 `shortcuts`、中英文案都在；`apply` 在**没有** shortcuts 服务时注册三个 slot（`shell.overlay`、`conversation.input.left`、`settings.section`）并挂上 keydown 兜底与 lightbox 观察器；**有** shortcuts 服务时注册出 `screenshot.capture` / `screenshot.pinLast` 两条命令，并断言默认键为 desktop `Shift+Alt+A`、web `Ctrl+Shift+S`，每条 `resolve({modal:null})` 都返回可执行 handler，且 `modals: ["other"]` 让它在「没有声明快捷键作用域的普通弹窗」打开时也能触发。
 
 ## 已知限制
 

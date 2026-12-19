@@ -29,13 +29,6 @@
 #   -OcrPath <png>           Windows.Media.Ocr -> { ok, lines:[{text, words:
 #                            [{text,x,y,width,height}]}], text, language, width,
 #                            height }
-#   -RecordPath <file> -RecordRect x,y,w,h [-RecordFps n]
-#   -RecordDurationMs n      start ffmpeg gdigrab detached -> { ok, pid, path,
-#                            format }; writes <file>.pid, <file>.start,
-#                            <file>.log and records into <file>.rec.mp4
-#   -RecordFinalizePath <f>  stop the recorder, remux -> { ok, path, bytes,
-#                            format, durationMs }
-#   -RecordCancelPath <f>    stop the recorder and delete every output
 #   -PinPath <png> [-PinX n] [-PinY n] [-PinScale d]
 #                            start lib\pin-window.ps1 -> { ok, pinId }
 #   -UnpinId <n>             close pin window n (0 = all) -> { ok }
@@ -62,12 +55,6 @@ param(
   [int]$HideDelayMs = 360,
   [switch]$Bounds,
   [string]$OcrPath = '',
-  [string]$RecordPath = '',
-  [string]$RecordRect = '',
-  [int]$RecordFps = 10,
-  [int]$RecordDurationMs = 0,
-  [string]$RecordFinalizePath = '',
-  [string]$RecordCancelPath = '',
   [string]$PinPath = '',
   [int]$PinX = -1,
   [int]$PinY = -1,
@@ -78,8 +65,8 @@ param(
   [string]$CopyPath = ''
 )
 
-$script:hasAction = $Bounds -or $OcrPath -ne '' -or $RecordPath -ne '' -or $RecordFinalizePath -ne '' -or
-  $RecordCancelPath -ne '' -or $PinPath -ne '' -or $PSBoundParameters.ContainsKey('UnpinId') -or
+$script:hasAction = $Bounds -or $OcrPath -ne '' -or
+  $PinPath -ne '' -or $PSBoundParameters.ContainsKey('UnpinId') -or
   $SavePath -ne '' -or $CopyPath -ne ''
 
 if (-not $ListWindows -and -not $script:hasAction -and [string]::IsNullOrWhiteSpace($Out)) {
@@ -482,149 +469,6 @@ if ($ListWindows) {
     exit 0
   } catch {
     Write-Result ([ordered]@{ ok = $false; error = $_.Exception.Message; windows = @() })
-    exit 4
-  }
-}
-
-# --- Recording (ffmpeg + gdigrab) --------------------------------------------
-# A recording is a three-step contract: start launches ffmpeg against a raw
-# fragmented MP4, finalize stops it and remuxes/transcodes to the real target,
-# cancel stops it and deletes everything. The pid and start-time sidecars let a
-# later process finish a recording it did not start.
-
-function Get-FfmpegPath {
-  $command = Get-Command ffmpeg.exe -ErrorAction SilentlyContinue
-  if ($null -ne $command) { return $command.Source }
-  $command = Get-Command ffmpeg -ErrorAction SilentlyContinue
-  if ($null -ne $command) { return $command.Source }
-  throw 'ffmpeg was not found on PATH'
-}
-
-function Get-RecordRawPath([string]$Path) { return "$Path.rec.mp4" }
-
-function Stop-RecordPid([string]$Path) {
-  $pidFile = "$Path.pid"
-  $ffmpegPid = 0
-  if (Test-Path -LiteralPath $pidFile) {
-    try { $ffmpegPid = [int](Get-Content -LiteralPath $pidFile -Raw).Trim() } catch { $ffmpegPid = 0 }
-  }
-  if ($ffmpegPid -gt 0) {
-    $process = Get-Process -Id $ffmpegPid -ErrorAction SilentlyContinue
-    if ($null -ne $process) {
-      try { Stop-Process -Id $ffmpegPid -Force -ErrorAction Stop } catch { }
-      $deadline = (Get-Date).AddSeconds(15)
-      while ((Get-Date) -lt $deadline) {
-        if ($null -eq (Get-Process -Id $ffmpegPid -ErrorAction SilentlyContinue)) { break }
-        Start-Sleep -Milliseconds 150
-      }
-    }
-  }
-  return $ffmpegPid
-}
-
-if ($RecordPath -ne '') {
-  try {
-    $ffmpeg = Get-FfmpegPath
-    $parts = $RecordRect -split ','
-    if ($parts.Count -ne 4) { throw "RecordRect must be x,y,w,h (got '$RecordRect')" }
-    $rx = [int]$parts[0]
-    $ry = [int]$parts[1]
-    $rw = [int]$parts[2]
-    $rh = [int]$parts[3]
-    if ($rw -lt 2 -or $rh -lt 2) { throw 'RecordRect is too small' }
-    # gdigrab needs even dimensions for yuv420p.
-    if ($rw % 2 -ne 0) { $rw -= 1 }
-    if ($rh % 2 -ne 0) { $rh -= 1 }
-    $fps = $RecordFps
-    if ($fps -lt 1) { $fps = 1 }
-    if ($fps -gt 60) { $fps = 60 }
-    $seconds = 300
-    if ($RecordDurationMs -gt 0) { $seconds = [Math]::Max(1, [int][Math]::Ceiling($RecordDurationMs / 1000.0)) }
-    $extension = [System.IO.Path]::GetExtension($RecordPath).ToLowerInvariant()
-    $format = 'mp4'
-    if ($extension -eq '.gif') { $format = 'gif' }
-    $raw = Get-RecordRawPath $RecordPath
-    foreach ($stale in @($raw, "$RecordPath.pid", "$RecordPath.start", "$RecordPath.out.log", "$RecordPath.err.log")) {
-      if (Test-Path -LiteralPath $stale) { Remove-Item -LiteralPath $stale -Force -ErrorAction SilentlyContinue }
-    }
-    $arguments = @(
-      '-y', '-hide_banner', '-nostats', '-loglevel', 'quiet',
-      '-f', 'gdigrab', '-framerate', "$fps",
-      '-offset_x', "$rx", '-offset_y', "$ry",
-      '-video_size', "${rw}x${rh}",
-      '-draw_mouse', '1',
-      '-i', 'desktop',
-      '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
-      '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-      '-g', "$fps",
-      '-movflags', 'frag_keyframe+empty_moov+default_base_moof',
-      '-flush_packets', '1',
-      '-t', "$seconds",
-      $raw
-    )
-    # `-nostats` matters: with progress stats enabled ffmpeg writes to the
-    # inherited console and gdigrab stops flushing fragments, so a killed
-    # recording leaves an empty file. Keep the launch free of redirected
-    # handles too, or Start-Process can block until ffmpeg exits.
-    $process = Start-Process -FilePath $ffmpeg -ArgumentList $arguments -WindowStyle Hidden -PassThru
-    Set-Content -LiteralPath "$RecordPath.pid" -Value "$($process.Id)" -Encoding ASCII
-    Set-Content -LiteralPath "$RecordPath.start" -Value (Get-Date -Format 'o') -Encoding ASCII
-    Write-Result ([ordered]@{ ok = $true; pid = $process.Id; path = $RecordPath; format = $format; rect = "$rx,$ry,$rw,$rh"; fps = $fps })
-    exit 0
-  } catch {
-    Write-Result ([ordered]@{ ok = $false; error = $_.Exception.Message; pid = 0; path = $RecordPath })
-    exit 4
-  }
-}
-
-if ($RecordFinalizePath -ne '') {
-  $finalTarget = $RecordFinalizePath
-  try {
-    $ffmpeg = Get-FfmpegPath
-    $raw = Get-RecordRawPath $finalTarget
-    $startedAt = $null
-    if (Test-Path -LiteralPath "$finalTarget.start") {
-      try { $startedAt = [datetime]::Parse((Get-Content -LiteralPath "$finalTarget.start" -Raw).Trim()) } catch { }
-    }
-    [void](Stop-RecordPid $finalTarget)
-    if (-not (Test-Path -LiteralPath $raw)) { throw "the recording produced no data: $raw" }
-    $extension = [System.IO.Path]::GetExtension($finalTarget).ToLowerInvariant()
-    $format = 'mp4'
-    if ($extension -eq '.gif') { $format = 'gif' }
-    $bytesBefore = (Get-Item -LiteralPath $raw).Length
-    if ($bytesBefore -lt 1024) { throw 'the recording is empty' }
-    if ($format -eq 'gif') {
-      & $ffmpeg -y -hide_banner -loglevel error -i $raw -vf 'fps=10,scale=trunc(iw/2)*2:trunc(ih/2)*2' -loop 0 $finalTarget 2>&1 | Out-Null
-    } else {
-      & $ffmpeg -y -hide_banner -loglevel error -i $raw -c copy -movflags +faststart $finalTarget 2>&1 | Out-Null
-    }
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $finalTarget)) { throw "ffmpeg failed to write $finalTarget" }
-    Remove-Item -LiteralPath $raw -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath "$finalTarget.pid" -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath "$finalTarget.start" -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath "$finalTarget.out.log" -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath "$finalTarget.err.log" -Force -ErrorAction SilentlyContinue
-    $durationMs = 0
-    if ($null -ne $startedAt) { $durationMs = [int][Math]::Max(0, ((Get-Date) - $startedAt).TotalMilliseconds) }
-    Write-Result ([ordered]@{ ok = $true; path = $finalTarget; bytes = (Get-Item -LiteralPath $finalTarget).Length; format = $format; durationMs = $durationMs })
-    exit 0
-  } catch {
-    Write-Result ([ordered]@{ ok = $false; error = $_.Exception.Message; path = $finalTarget; bytes = 0 })
-    exit 4
-  }
-}
-
-if ($RecordCancelPath -ne '') {
-  try {
-    $raw = Get-RecordRawPath $RecordCancelPath
-    [void](Stop-RecordPid $RecordCancelPath)
-    foreach ($target in @($raw, $RecordCancelPath, "$RecordCancelPath.pid", "$RecordCancelPath.start", "$RecordCancelPath.out.log", "$RecordCancelPath.err.log")) {
-      if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue }
-    }
-    Write-Result ([ordered]@{ ok = $true })
-    exit 0
-  } catch {
-    Write-Result ([ordered]@{ ok = $false; error = $_.Exception.Message })
     exit 4
   }
 }

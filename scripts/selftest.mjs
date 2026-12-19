@@ -30,6 +30,7 @@ check("respond answers a settings read", async () => {
 	assert.equal(typeof payload.settings.fileNamePattern, "string");
 	assert.equal("showMagnifier" in payload.settings, false);
 	assert.equal("magnifierZoom" in payload.settings, false);
+	assert.equal("recordFormat" in payload.settings, false);
 });
 
 check("respond rejects an unknown action", async () => {
@@ -93,17 +94,6 @@ check("upload rejects a non-PNG data URL", async () => {
 	assert.equal(response.status, 400);
 	const payload = await response.json();
 	assert.match(payload.error, /PNG/);
-});
-
-check("record rejects an out-of-range rectangle", async () => {
-	const response = await module_.respond(
-		new Request("http://127.0.0.1/api/quick-screenshot", {
-			method: "POST",
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify({ action: "record", x: 0, y: 0, width: 0, height: 10 }),
-		}),
-	);
-	assert.equal(response.status, 400);
 });
 
 let failed = 0;

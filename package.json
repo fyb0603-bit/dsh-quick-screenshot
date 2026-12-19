@@ -1,7 +1,7 @@
 {
   "name": "dsh-quick-screenshot",
-  "version": "2.1.0",
-  "description": "DSH screenshot suite: region capture with window snapping, straight into the composer; annotation editor reached from the image preview; copy/save/pin/OCR; region recording to MP4 or GIF; a settings-section page; rebindable shortcuts and an optional global hotkey",
+  "version": "2.2.0",
+  "description": "DSH screenshot suite: region capture with window snapping, straight into the composer; annotation editor reached from the image preview; copy/save/pin/OCR; a settings-section page; rebindable shortcuts and an optional global hotkey",
   "license": "MIT",
   "author": "fyb0603-bit",
   "repository": {
@@ -14,6 +14,9 @@
   },
   "icon": "icon.svg",
   "type": "module",
+  "engines": {
+    "dsh": "^0.3.0-rc.1"
+  },
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",

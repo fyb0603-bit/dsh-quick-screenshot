@@ -103,7 +103,7 @@ const expectedExports = [
 	"ENTRY_ID", "FLOAT_ID", "ENDPOINT", "ScreenshotButton", "FloatingShot", "captureShot",
 	"attachInto", "deliver", "copyShot", "fetchWindows", "selectRegion", "afterPickerClosed",
 	"CSS", "WindowPicker", "composerTarget", "pasteIntoComposer", "modeOf", "text", "apply", "inject",
-	"deliverEdited", "openEditor", "openEditorManually", "openRecordPicker", "runRecordControl", "recordFlow", "openSettings", "pinLast",
+	"deliverEdited", "openEditor", "openEditorManually", "openSettings", "pinLast",
 	"startLightboxAnnotate", "annotatePreview", "ScreenshotSettingsSection",
 ];
 const names = Object.keys(mod);
@@ -166,7 +166,7 @@ mod.apply({
 	},
 });
 const ids = commands.map((command) => command.id).sort();
-expect(ids.join(",") === "screenshot.capture,screenshot.pinLast,screenshot.record", `unexpected command ids: ${ids.join(",")}`);
+expect(ids.join(",") === "screenshot.capture,screenshot.pinLast", `unexpected command ids: ${ids.join(",")}`);
 const capture = commands.find((command) => command.id === "screenshot.capture");
 expect(capture?.defaults?.["desktop:windows"]?.code === "KeyA", "desktop capture binding is not Shift+Alt+A");
 expect(capture?.defaults?.["web:windows"]?.code === "KeyS", "web capture binding is not Ctrl+Shift+S");
